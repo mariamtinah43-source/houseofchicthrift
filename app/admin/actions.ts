@@ -1,39 +1,64 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { requireAdmin } from '@/lib/admin-auth'
+import {
+  ADMIN_COOKIE_NAME,
+  createAdminCookieValue,
+  isAdminPasswordConfigured,
+  safeEqual,
+} from '@/lib/admin-session'
 import { RPC, isUuid, normalizeOrder } from '@/lib/db-contract'
 import { notifyCustomerDecision } from '@/lib/email'
-import { isSupabaseConfigured } from '@/lib/env'
 import { slugify } from '@/lib/format'
-import { createSupabaseServerClient } from '@/lib/supabase/server'
 import { CONDITIONS, PRODUCT_STATUSES, type OrderStatus } from '@/lib/types'
 
 export type ActionState = { error?: string; fields?: Record<string, string>; ok?: boolean } | null
 
 const fail = (error: string): ActionState => ({ error })
 
+async function requireAdminDb() {
+  const { supabase } = await requireAdmin()
+  if (!supabase) return null
+  return supabase
+}
+
 /* ---------- Auth ---------- */
 
-const loginSchema = z.object({ email: z.email().max(200), password: z.string().min(1).max(200) })
+const loginSchema = z.object({ password: z.string().min(1, 'Enter the admin password').max(200) })
 
 export async function signIn(_: ActionState, form: FormData): Promise<ActionState> {
-  if (!isSupabaseConfigured()) return fail('Supabase is not connected yet.')
-  const parsed = loginSchema.safeParse({ email: form.get('email'), password: form.get('password') })
-  if (!parsed.success) return fail('Enter your email and password.')
-  const supabase = await createSupabaseServerClient()
-  const { error } = await supabase.auth.signInWithPassword(parsed.data)
-  if (error) return fail('Incorrect email or password.')
+  if (!isAdminPasswordConfigured()) {
+    return fail('ADMIN_PASSWORD is not configured yet. Set it in .env or Vercel environment variables.')
+  }
+  const parsed = loginSchema.safeParse({ password: form.get('password') })
+  if (!parsed.success) return fail('Enter the admin password.')
+
+  const expected = process.env.ADMIN_PASSWORD!
+  if (!safeEqual(parsed.data.password, expected)) {
+    return fail('Incorrect password.')
+  }
+
+  const token = await createAdminCookieValue()
+  if (!token) return fail('Could not start admin session.')
+
+  const cookieStore = await cookies()
+  cookieStore.set(ADMIN_COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 60 * 60 * 24 * 7,
+  })
   redirect('/admin/orders')
 }
 
 export async function signOut() {
-  if (isSupabaseConfigured()) {
-    const supabase = await createSupabaseServerClient()
-    await supabase.auth.signOut()
-  }
+  const cookieStore = await cookies()
+  cookieStore.delete(ADMIN_COOKIE_NAME)
   redirect('/admin/login')
 }
 
@@ -59,7 +84,8 @@ const productSchema = z.object({
 })
 
 export async function saveProduct(_: ActionState, form: FormData): Promise<ActionState> {
-  const { supabase } = await requireAdmin()
+  const supabase = await requireAdminDb()
+  if (!supabase) return fail('Supabase service role is not configured yet.')
   const parsed = productSchema.safeParse({
     id: form.get('id') || undefined,
     name: form.get('name'),
@@ -113,7 +139,8 @@ export async function saveProduct(_: ActionState, form: FormData): Promise<Actio
 const idSchema = z.string().min(1).max(64).refine(isUuid, 'Invalid ID')
 
 export async function setProductVisibility(id: string, status: 'hidden' | 'available') {
-  const { supabase } = await requireAdmin()
+  const supabase = await requireAdminDb()
+  if (!supabase) return fail('Supabase service role is not configured yet.')
   if (!idSchema.safeParse(id).success) return fail('Invalid piece')
   const { error } = await supabase.from('products').update({ status }).eq('id', id).in('status', ['hidden', 'available'])
   if (error) return fail('Could not update this piece.')
@@ -124,7 +151,8 @@ export async function setProductVisibility(id: string, status: 'hidden' | 'avail
 }
 
 export async function deleteProduct(id: string) {
-  const { supabase } = await requireAdmin()
+  const supabase = await requireAdminDb()
+  if (!supabase) return fail('Supabase service role is not configured yet.')
   if (!idSchema.safeParse(id).success) return fail('Invalid piece')
   const { error } = await supabase.from('products').delete().eq('id', id)
   if (error) return fail(error.code === '23503' ? 'This piece is part of an order — hide it instead.' : 'Could not delete this piece.')
@@ -147,7 +175,8 @@ const categorySchema = z.object({
 })
 
 export async function createCategory(_: ActionState, form: FormData): Promise<ActionState> {
-  const { supabase } = await requireAdmin()
+  const supabase = await requireAdminDb()
+  if (!supabase) return fail('Supabase service role is not configured yet.')
   const parsed = categorySchema.safeParse({
     name: form.get('name'),
     slug: form.get('slug') || undefined,
@@ -172,7 +201,8 @@ export async function createCategory(_: ActionState, form: FormData): Promise<Ac
 }
 
 export async function deleteCategory(id: string): Promise<ActionState> {
-  const { supabase } = await requireAdmin()
+  const supabase = await requireAdminDb()
+  if (!supabase) return fail('Supabase service role is not configured yet.')
   if (!idSchema.safeParse(id).success) return fail('Invalid category')
   const { error } = await supabase.from('categories').delete().eq('id', id)
   if (error) return fail('Could not delete this category.')
@@ -184,13 +214,14 @@ export async function deleteCategory(id: string): Promise<ActionState> {
 
 /* ---------- Orders ---------- */
 
-async function loadOrderForEmail(supabase: Awaited<ReturnType<typeof requireAdmin>>['supabase'], id: string) {
+async function loadOrderForEmail(supabase: NonNullable<Awaited<ReturnType<typeof requireAdmin>>['supabase']>, id: string) {
   const { data } = await supabase.from('orders').select('*').eq('id', id).maybeSingle()
   return data ? normalizeOrder(data) : null
 }
 
 export async function confirmOrder(id: string): Promise<ActionState> {
-  const { supabase } = await requireAdmin()
+  const supabase = await requireAdminDb()
+  if (!supabase) return fail('Supabase service role is not configured yet.')
   if (!idSchema.safeParse(id).success) return fail('Invalid order')
   const { error } = await supabase.rpc('confirm_order', RPC.confirmOrder(id))
   if (error) return fail('Could not confirm this order. It may have changed — refresh and try again.')
@@ -207,7 +238,8 @@ export async function confirmOrder(id: string): Promise<ActionState> {
 const reasonSchema = z.string().trim().min(3, 'Give a short reason').max(300)
 
 export async function rejectOrder(id: string, _: ActionState, form: FormData): Promise<ActionState> {
-  const { supabase } = await requireAdmin()
+  const supabase = await requireAdminDb()
+  if (!supabase) return fail('Supabase service role is not configured yet.')
   if (!idSchema.safeParse(id).success) return fail('Invalid order')
   const reason = reasonSchema.safeParse(form.get('reason'))
   if (!reason.success) return { fields: { reason: reason.error.issues[0].message } }
@@ -224,7 +256,8 @@ export async function rejectOrder(id: string, _: ActionState, form: FormData): P
 }
 
 export async function cancelOrder(id: string): Promise<ActionState> {
-  const { supabase } = await requireAdmin()
+  const supabase = await requireAdminDb()
+  if (!supabase) return fail('Supabase service role is not configured yet.')
   if (!idSchema.safeParse(id).success) return fail('Invalid order')
   const { error } = await supabase.rpc('cancel_order', RPC.cancelOrder(id))
   if (error) return fail('Could not cancel this order. Refresh and try again.')
@@ -239,7 +272,8 @@ export async function cancelOrder(id: string): Promise<ActionState> {
 const NEXT_STATUS: OrderStatus[] = ['shipped', 'completed']
 
 export async function setOrderStatus(id: string, status: OrderStatus): Promise<ActionState> {
-  const { supabase } = await requireAdmin()
+  const supabase = await requireAdminDb()
+  if (!supabase) return fail('Supabase service role is not configured yet.')
   if (!idSchema.safeParse(id).success || !NEXT_STATUS.includes(status)) return fail('Invalid update')
   const { error } = await supabase.rpc('set_order_status', RPC.setOrderStatus(id, status))
   if (error) return fail('Could not update the order status.')
@@ -263,7 +297,8 @@ const settingsSchema = z.object({
 })
 
 export async function saveSettings(_: ActionState, form: FormData): Promise<ActionState> {
-  const { supabase } = await requireAdmin()
+  const supabase = await requireAdminDb()
+  if (!supabase) return fail('Supabase service role is not configured yet.')
   const parsed = settingsSchema.safeParse({
     id: form.get('id'),
     bank_name: form.get('bank_name') ?? '',

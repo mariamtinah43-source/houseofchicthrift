@@ -10,10 +10,9 @@ export function LoginForm({ initialError }: { initialError?: string }) {
   const error = state?.error ?? initialError
   return (
     <form action={action} className="flex flex-col gap-6">
-      <Field label="Email" name="email" type="email" autoComplete="email" required />
-      <Field label="Password" name="password" type="password" autoComplete="current-password" required />
+      <Field label="Admin password" name="password" type="password" autoComplete="current-password" required />
       {error && <Notice tone="error">{error}</Notice>}
-      <button disabled={pending} className="bg-primary py-4 text-sm tracking-[0.2em] text-primary-foreground uppercase disabled:opacity-60">
+      <button disabled={pending} className="min-h-[48px] bg-primary py-4 text-sm tracking-[0.2em] text-primary-foreground uppercase disabled:opacity-60">
         {pending ? 'Signing in…' : 'Sign in'}
       </button>
     </form>

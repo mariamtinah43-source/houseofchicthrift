@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { isAdminPasswordConfigured } from '@/lib/admin-session'
 import { isSupabaseConfigured } from '@/lib/env'
 import { getPublicClient } from '@/lib/supabase/public'
 import { getServiceClient, isServiceRoleConfigured } from '@/lib/supabase/service'
@@ -6,6 +7,7 @@ import { getServiceClient, isServiceRoleConfigured } from '@/lib/supabase/servic
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
+  const adminPasswordConfigured = isAdminPasswordConfigured()
   const supabaseConfigured = isSupabaseConfigured()
   const serviceRoleConfigured = isServiceRoleConfigured()
   const emailConfigured = Boolean(process.env.RESEND_API_KEY)
@@ -29,6 +31,7 @@ export async function GET() {
   return NextResponse.json({
     ok: !supabaseConfigured || dbConnected,
     mode: supabaseConfigured ? 'live' : 'demo',
+    adminPasswordConfigured,
     supabaseConfigured,
     serviceRoleConfigured,
     emailConfigured,

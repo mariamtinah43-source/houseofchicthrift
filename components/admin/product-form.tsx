@@ -7,9 +7,7 @@ import { useActionState, useState } from 'react'
 import { saveProduct } from '@/app/admin/actions'
 import { Field, inputClass } from '@/components/form-field'
 import { Notice } from '@/components/page-intro'
-import { BUCKETS } from '@/lib/db-contract'
 import { slugify } from '@/lib/format'
-import { getBrowserClient } from '@/lib/supabase/browser'
 import { CONDITIONS, PRODUCT_STATUSES, type Category, type Product } from '@/lib/types'
 
 const IMAGE_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
@@ -27,20 +25,19 @@ export function ProductForm({ product, categories }: { product?: Product; catego
 
   async function onFiles(files: FileList | null) {
     if (!files?.length) return
-    const supabase = getBrowserClient()
-    if (!supabase) return setUploadError('Supabase is not connected.')
     setUploading(true)
     setUploadError(null)
     try {
       const uploaded: string[] = []
       for (const file of Array.from(files).slice(0, 12 - images.length)) {
-        const ext = IMAGE_TYPES[file.type]
-        if (!ext) throw new Error(`${file.name}: use JPG, PNG or WEBP`)
+        if (!IMAGE_TYPES[file.type]) throw new Error(`${file.name}: use JPG, PNG or WEBP`)
         if (file.size > MAX_IMAGE_BYTES) throw new Error(`${file.name}: must be 8MB or smaller`)
-        const path = `${crypto.randomUUID()}.${ext}`
-        const { error } = await supabase.storage.from(BUCKETS.productImages).upload(path, file, { contentType: file.type })
-        if (error) throw new Error(`${file.name}: upload failed`)
-        uploaded.push(supabase.storage.from(BUCKETS.productImages).getPublicUrl(path).data.publicUrl)
+        const body = new FormData()
+        body.set('file', file)
+        const res = await fetch('/api/admin/upload', { method: 'POST', body })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok || !data.url) throw new Error(data.error ?? `${file.name}: upload failed`)
+        uploaded.push(data.url)
       }
       setImages((prev) => [...prev, ...uploaded])
     } catch (err) {

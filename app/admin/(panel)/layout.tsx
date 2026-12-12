@@ -9,8 +9,10 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Studio', robots: { index: false } }
 
 export default async function AdminPanelLayout({ children }: { children: React.ReactNode }) {
-  const { supabase, user } = await requireAdmin()
-  const { count } = await supabase.from('orders').select('id', { count: 'exact', head: true }).eq('status', 'awaiting_verification')
+  const { supabase } = await requireAdmin()
+  const count = supabase
+    ? (await supabase.from('orders').select('id', { count: 'exact', head: true }).eq('status', 'awaiting_verification')).count ?? 0
+    : 0
 
   return (
     <div className="min-h-svh">
@@ -20,7 +22,6 @@ export default async function AdminPanelLayout({ children }: { children: React.R
             House of Chic <em>Studio</em>
           </Link>
           <div className="flex items-center gap-4 text-sm text-muted-foreground">
-            <span className="hidden sm:inline">{user.email}</span>
             <Link href="/" className="underline-offset-4 hover:underline">
               View store
             </Link>
@@ -29,7 +30,7 @@ export default async function AdminPanelLayout({ children }: { children: React.R
             </form>
           </div>
         </div>
-        <AdminNav awaiting={count ?? 0} />
+        <AdminNav awaiting={count} />
       </header>
       <main className="mx-auto max-w-7xl px-5 py-10 md:px-10">{children}</main>
     </div>

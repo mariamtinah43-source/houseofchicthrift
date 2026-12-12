@@ -1,11 +1,14 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import { LoginForm } from '@/components/admin/login-form'
+import { isAdminPasswordConfigured } from '@/lib/admin-session'
+
+export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = { title: 'Admin sign in', robots: { index: false } }
 
-export default async function AdminLoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams
+export default function AdminLoginPage() {
+  const configured = isAdminPasswordConfigured()
   return (
     <main className="flex min-h-svh items-center justify-center px-5">
       <div className="flex w-full max-w-sm flex-col gap-8">
@@ -15,7 +18,11 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
             Studio <em>sign in</em>
           </h1>
         </div>
-        <LoginForm initialError={error === 'not_admin' ? 'This account does not have admin access.' : undefined} />
+        <LoginForm
+          initialError={
+            configured ? undefined : 'ADMIN_PASSWORD is not set yet. Add it in .env or Vercel environment variables.'
+          }
+        />
       </div>
     </main>
   )

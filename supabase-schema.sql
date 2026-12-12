@@ -667,6 +667,5 @@ insert into public.settings (
 select null, null, null, 60, 0, true, true, null
 where not exists (select 1 from public.settings);
 
--- After creating your admin user in Supabase Auth (Authentication -> Users),
--- run the line below with their UUID to grant /admin access:
--- insert into public.admins (user_id) values ('YOUR-AUTH-USER-UUID') on conflict do nothing;
+-- Admin Studio uses password-only login via the ADMIN_PASSWORD environment variable
+-- and SUPABASE_SERVICE_ROLE_KEY on the server (no Supabase Auth user setup required).

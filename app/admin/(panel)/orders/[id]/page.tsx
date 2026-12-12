@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { Notice } from '@/components/page-intro'
 import { OrderActions } from '@/components/admin/order-actions'
 import { requireAdmin } from '@/lib/admin-auth'
 import { releaseExpired } from '@/lib/catalog'
@@ -10,8 +11,11 @@ import { ORDER_STATUS_LABEL, type Receipt } from '@/lib/types'
 export default async function AdminOrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   if (!isUuid(id)) notFound()
-  await releaseExpired()
   const { supabase } = await requireAdmin()
+  if (!supabase) {
+    return <Notice tone="error">Supabase service role is not connected yet.</Notice>
+  }
+  await releaseExpired()
 
   const { data: orderRow } = await supabase.from('orders').select('*').eq('id', id).maybeSingle()
   if (!orderRow) notFound()

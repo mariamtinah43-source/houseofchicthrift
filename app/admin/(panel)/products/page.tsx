@@ -8,6 +8,14 @@ import { PRODUCT_STATUSES, type Product, type ProductStatus } from '@/lib/types'
 
 export default async function AdminProductsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
   const { supabase } = await requireAdmin()
+  if (!supabase) {
+    return (
+      <div className="flex flex-col gap-6">
+        <h1 className="font-serif text-4xl font-light">Products</h1>
+        <Notice tone="error">Supabase service role is not connected yet. Add NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env or Vercel.</Notice>
+      </div>
+    )
+  }
   const params = await searchParams
   const q = (params.q ?? '').trim().slice(0, 80)
   const status = PRODUCT_STATUSES.includes(params.status as ProductStatus) ? (params.status as ProductStatus) : undefined

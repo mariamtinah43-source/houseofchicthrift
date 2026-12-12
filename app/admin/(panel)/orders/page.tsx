@@ -8,8 +8,16 @@ import { ORDER_STATUSES, ORDER_STATUS_LABEL, type OrderStatus } from '@/lib/type
 import { cn } from '@/lib/utils'
 
 export default async function AdminOrdersPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
-  await releaseExpired()
   const { supabase } = await requireAdmin()
+  if (!supabase) {
+    return (
+      <div className="flex flex-col gap-6">
+        <h1 className="font-serif text-4xl font-light">Orders</h1>
+        <Notice tone="error">Supabase service role is not connected yet. Add NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env or Vercel.</Notice>
+      </div>
+    )
+  }
+  await releaseExpired()
   const params = await searchParams
   const requested = params.status
   const q = (params.q ?? '').trim().slice(0, 80)

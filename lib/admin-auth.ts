@@ -1,22 +1,19 @@
 import 'server-only'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { ADMINS_USER_COLUMN } from './db-contract'
-import { isSupabaseConfigured } from './env'
-import { createSupabaseServerClient } from './supabase/server'
+import { ADMIN_COOKIE_NAME, verifyAdminCookieValue } from './admin-session'
+import { getServiceClient, isServiceRoleConfigured } from './supabase/service'
 
-/** Verifies the signed-in user is an admin. Returns their RLS-bound client. Fails closed. */
+export async function isAdminAuthenticated() {
+  const cookieStore = await cookies()
+  const token = cookieStore.get(ADMIN_COOKIE_NAME)?.value
+  return verifyAdminCookieValue(token)
+}
+
+/** Verifies the admin session cookie. Returns service-role Supabase client when configured. Fails closed. */
 export async function requireAdmin() {
-  if (!isSupabaseConfigured()) redirect('/admin/login')
-  const supabase = await createSupabaseServerClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) redirect('/admin/login')
-  const { data: admin } = await supabase
-    .from('admins')
-    .select(ADMINS_USER_COLUMN)
-    .eq(ADMINS_USER_COLUMN, user.id)
-    .maybeSingle()
-  if (!admin) redirect('/admin/login?error=not_admin')
-  return { supabase, user }
+  const ok = await isAdminAuthenticated()
+  if (!ok) redirect('/admin/login')
+  const supabase = isServiceRoleConfigured() ? getServiceClient() : null
+  return { supabase }
 }
