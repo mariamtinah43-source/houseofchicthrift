@@ -22,7 +22,7 @@ export function ReceiptForm({ reference, total }: { reference: string; total: nu
     const file = data.get('file')
     if (!(file instanceof File) || file.size === 0) next.file = 'Attach your receipt'
     else if (!(file.type in RECEIPT_TYPES)) next.file = 'Use a JPG, PNG, WEBP or PDF file'
-    else if (file.size > MAX_RECEIPT_BYTES) next.file = 'The file must be 5MB or smaller'
+    else if (file.size > MAX_RECEIPT_BYTES) next.file = 'The file must be 4MB or smaller'
     if (Object.keys(next).length) return setErrors(next)
 
     setErrors({})
@@ -61,7 +61,7 @@ export function ReceiptForm({ reference, total }: { reference: string; total: nu
         <Field label="Transfer date & time" name="transferAt" type="datetime-local" error={errors.transferAt} />
         <Field label="Amount sent (₦)" name="amount" type="number" inputMode="numeric" min={1} defaultValue={total} error={errors.amount} />
       </div>
-      <Field label="Receipt" name="file" error={errors.file} hint="JPG, PNG, WEBP or PDF · max 5MB">
+      <Field label="Receipt" name="file" error={errors.file} hint="JPG, PNG, WEBP or PDF · max 4MB">
         <input
           id="f-file"
           name="file"

@@ -3,7 +3,7 @@ import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { BUCKETS } from '@/lib/db-contract'
 import { getServiceClient, isServiceRoleConfigured } from '@/lib/supabase/service'
 
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024
 const IMAGE_TYPES: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'No image selected.' }, { status: 400 })
   }
   if (file.size > MAX_IMAGE_BYTES) {
-    return NextResponse.json({ error: `${file.name}: must be 8MB or smaller` }, { status: 413 })
+    return NextResponse.json({ error: `${file.name}: must be 4MB or smaller` }, { status: 413 })
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer())

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { normalizeNigerianPhone } from './format'
 
 export const MAX_BAG_ITEMS = 10
-export const MAX_RECEIPT_BYTES = 5 * 1024 * 1024
+export const MAX_RECEIPT_BYTES = 4 * 1024 * 1024
 export const RECEIPT_TYPES = {
   'image/jpeg': 'jpg',
   'image/png': 'png',

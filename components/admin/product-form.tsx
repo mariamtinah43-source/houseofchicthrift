@@ -11,7 +11,7 @@ import { slugify } from '@/lib/format'
 import { CONDITIONS, PRODUCT_STATUSES, type Category, type Product } from '@/lib/types'
 
 const IMAGE_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024
 
 export function ProductForm({ product, categories }: { product?: Product; categories: Category[] }) {
   const [state, action, pending] = useActionState(saveProduct, null)
@@ -31,7 +31,7 @@ export function ProductForm({ product, categories }: { product?: Product; catego
       const uploaded: string[] = []
       for (const file of Array.from(files).slice(0, 12 - images.length)) {
         if (!IMAGE_TYPES[file.type]) throw new Error(`${file.name}: use JPG, PNG or WEBP`)
-        if (file.size > MAX_IMAGE_BYTES) throw new Error(`${file.name}: must be 8MB or smaller`)
+        if (file.size > MAX_IMAGE_BYTES) throw new Error(`${file.name}: must be 4MB or smaller`)
         const body = new FormData()
         body.set('file', file)
         const res = await fetch('/api/admin/upload', { method: 'POST', body })
@@ -144,7 +144,7 @@ export function ProductForm({ product, categories }: { product?: Product; catego
         </ul>
         <label className="flex cursor-pointer flex-col items-center gap-1 border border-dashed border-gold px-4 py-8 text-center text-sm">
           {uploading ? 'Uploading…' : 'Add photos'}
-          <span className="text-xs text-muted-foreground">JPG, PNG or WEBP · max 8MB each · first photo is the cover</span>
+          <span className="text-xs text-muted-foreground">JPG, PNG or WEBP · max 4MB each · first photo is the cover</span>
           <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={uploading} onChange={(e) => {
             void onFiles(e.target.files)
             e.target.value = ''

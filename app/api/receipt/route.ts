@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Too many attempts. Please wait a minute.' }, { status: 429 })
   }
   if (Number(request.headers.get('content-length') ?? 0) > MAX_RECEIPT_BYTES + 100_000) {
-    return NextResponse.json({ fields: { file: 'The file must be 5MB or smaller' } }, { status: 413 })
+    return NextResponse.json({ fields: { file: 'The file must be 4MB or smaller' } }, { status: 413 })
   }
   if (!isServiceRoleConfigured()) {
     return NextResponse.json({ error: 'Receipt upload is not available yet. Please contact us.' }, { status: 503 })
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
 
   const file = form.get('file')
   if (!(file instanceof File) || file.size === 0) return NextResponse.json({ fields: { file: 'Attach your receipt' } }, { status: 400 })
-  if (file.size > MAX_RECEIPT_BYTES) return NextResponse.json({ fields: { file: 'The file must be 5MB or smaller' } }, { status: 413 })
+  if (file.size > MAX_RECEIPT_BYTES) return NextResponse.json({ fields: { file: 'The file must be 4MB or smaller' } }, { status: 413 })
   const bytes = new Uint8Array(await file.arrayBuffer())
   const type = sniffType(bytes)
   if (!type || type !== file.type) {
