@@ -22,7 +22,7 @@ export function ProductCard({ product, sizes = '(min-width: 1024px) 25vw, 50vw' 
   const image = product.images?.[0]
   const unavailable = product.status !== 'available'
   return (
-    <Link href={`/shop/${product.slug}`} className="group flex flex-col gap-3">
+    <Link href={`/shop/${product.slug}`} className="group flex flex-col gap-3 transition-transform duration-300 active:scale-[0.99]">
       <div className="relative aspect-[3/4] overflow-hidden bg-secondary">
         {image ? (
           <Image
@@ -31,7 +31,7 @@ export function ProductCard({ product, sizes = '(min-width: 1024px) 25vw, 50vw' 
             fill
             sizes={sizes}
             className={cn(
-              'object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-105',
+              'object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105',
               unavailable && 'opacity-60 grayscale-[40%]',
             )}
           />
@@ -41,7 +41,7 @@ export function ProductCard({ product, sizes = '(min-width: 1024px) 25vw, 50vw' 
         <StatusBadge status={product.status} />
       </div>
       <div className="flex flex-col gap-1">
-        <h3 className="font-serif text-base leading-snug text-pretty sm:text-lg">{product.name}</h3>
+        <h3 className="font-serif text-base leading-snug text-pretty transition-colors duration-300 group-hover:text-gold sm:text-lg">{product.name}</h3>
         <p className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs text-muted-foreground sm:text-sm">
           <span className="truncate">{[product.size && `Size ${product.size}`, product.condition].filter(Boolean).join(' · ')}</span>
           <span className={cn('shrink-0 text-foreground', product.status === 'sold' && 'line-through')}>{formatNaira(product.price)}</span>

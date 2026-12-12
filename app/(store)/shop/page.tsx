@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Reveal } from '@/components/motion'
 import { Notice, PageIntro } from '@/components/page-intro'
 import { ProductCard } from '@/components/product-card'
 import { ShopFilters } from '@/components/shop/shop-filters'
@@ -69,9 +70,11 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
         </div>
       ) : (
         <ul className="grid grid-cols-2 gap-x-4 gap-y-10 md:gap-x-6 lg:grid-cols-4">
-          {products.map((product) => (
+          {products.map((product, i) => (
             <li key={product.id}>
-              <ProductCard product={product} />
+              <Reveal delay={Math.min(i, 8) * 55}>
+                <ProductCard product={product} />
+              </Reveal>
             </li>
           ))}
         </ul>

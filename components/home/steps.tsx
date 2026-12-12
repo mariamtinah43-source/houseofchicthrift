@@ -24,7 +24,7 @@ export function Steps() {
         </h2>
         <ol className="grid gap-10 md:grid-cols-3 md:gap-0">
           {ORDER_STEPS.map((step, i) => (
-            <Reveal as="li" key={step.title} delay={i * 120} className="flex flex-col gap-3 border-t hairline pt-6 md:border-t-0 md:border-l md:px-8 md:pt-0">
+            <Reveal as="li" key={step.title} delay={i * 120} className="flex flex-col gap-3 border-t hairline pt-6 transition-colors duration-300 hover:border-gold md:border-t-0 md:border-l md:px-8 md:pt-0">
               <span className="font-serif text-lg text-gold italic">Step {i + 1}</span>
               <h3 className="font-serif text-3xl font-light">{step.title}</h3>
               <p className="text-pretty text-muted-foreground">{step.body}</p>

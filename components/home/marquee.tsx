@@ -3,8 +3,8 @@ const PHRASES = ['One of a kind', 'Hand-picked', 'Gently worn', 'Delivered acros
 export function Marquee() {
   const row = [...PHRASES, ...PHRASES]
   return (
-    <div className="overflow-hidden border-y hairline bg-secondary py-4" aria-label={PHRASES.join(', ')}>
-      <div className="animate-marquee flex w-max" aria-hidden="true">
+    <div className="group overflow-hidden border-y hairline bg-secondary py-4" aria-label={PHRASES.join(', ')}>
+      <div className="animate-marquee flex w-max group-hover:[animation-play-state:paused]" aria-hidden="true">
         {[...row, ...row].map((phrase, i) => (
           <span key={i} className="flex items-center gap-8 pr-8 font-serif text-2xl font-light italic whitespace-nowrap">
             {phrase}

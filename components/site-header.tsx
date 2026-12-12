@@ -63,10 +63,13 @@ export function SiteHeader() {
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <button
             onClick={open}
-            className="flex min-h-[44px] items-center gap-2 px-2 text-xs tracking-[0.2em] uppercase"
+            className="group flex min-h-[44px] items-center gap-2 px-2 text-xs tracking-[0.2em] uppercase hover:text-gold"
           >
             Bag
-            <span className="flex size-6 items-center justify-center rounded-full border border-gold text-[11px] tracking-normal">
+            <span
+              key={ready ? items.length : 'init'}
+              className="animate-bag-pop flex size-6 items-center justify-center rounded-full border border-gold text-[11px] tracking-normal transition-colors group-hover:bg-gold group-hover:text-primary-foreground"
+            >
               {ready ? items.length : 0}
             </span>
             <span className="sr-only">items, open bag</span>
@@ -87,19 +90,23 @@ export function SiteHeader() {
         <nav
           id="mobile-nav"
           aria-label="Mobile"
-          className="animate-fade-in border-t hairline bg-background/95 backdrop-blur lg:hidden"
+          className="animate-slide-down border-t hairline bg-background/95 backdrop-blur lg:hidden"
         >
           <ul className="flex flex-col px-5 py-3">
-            {NAV.map((item) => {
+            {NAV.map((item, i) => {
               const active = pathname.startsWith(item.href)
               return (
-                <li key={item.href} className="border-b hairline last:border-b-0">
+                <li
+                  key={item.href}
+                  style={{ animationDelay: `${i * 45}ms` }}
+                  className="animate-fade-in border-b hairline last:border-b-0"
+                >
                   <Link
                     href={item.href}
                     onClick={() => setMenuOpen(false)}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex min-h-[48px] items-center justify-between py-2.5 font-serif text-2xl font-light',
+                      'flex min-h-[48px] items-center justify-between py-2.5 font-serif text-2xl font-light hover:translate-x-1',
                       active && 'text-gold italic',
                     )}
                   >

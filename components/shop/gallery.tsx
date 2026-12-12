@@ -36,7 +36,10 @@ export function Gallery({ images, name, status }: { images: string[]; name: stri
                 onClick={() => setActive(i)}
                 aria-label={`Show photo ${i + 1}`}
                 aria-current={i === active}
-                className={cn('relative block aspect-square w-full overflow-hidden border', i === active ? 'border-gold' : 'border-transparent opacity-70')}
+                className={cn(
+                  'relative block aspect-square w-full overflow-hidden border transition-all duration-300',
+                  i === active ? 'border-gold scale-[1.02]' : 'border-transparent opacity-65 hover:opacity-100',
+                )}
               >
                 <Image src={src} alt="" fill sizes="20vw" className="object-cover" />
               </button>

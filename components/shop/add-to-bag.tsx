@@ -35,16 +35,16 @@ export function AddToBag({ product, status }: { product: BagItem; status: Produc
     <div className="flex flex-col gap-2">
       <button
         onClick={handleClick}
-        className="min-h-[48px] w-full bg-primary py-4 text-sm tracking-[0.2em] text-primary-foreground uppercase"
+        className="min-h-[48px] w-full bg-primary py-4 text-sm tracking-[0.2em] text-primary-foreground uppercase hover:-translate-y-0.5 hover:shadow-md"
       >
         {label}
       </button>
       {message && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="animate-slide-down text-sm text-destructive">
           {message}
         </p>
       )}
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t hairline bg-background/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+      <div className="animate-page-in fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t hairline bg-background/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
         <div className="min-w-0">
           <p className="truncate text-xs text-muted-foreground">{product.name}</p>
           <p className="font-serif text-xl leading-tight">{formatNaira(product.price)}</p>

@@ -13,11 +13,11 @@ export function SiteFooter() {
           </p>
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-3 text-sm">
-          <Link href="/shop">Shop</Link>
-          <Link href="/how-to-order">How to order</Link>
-          <Link href="/order-status">Track an order</Link>
-          <Link href="/about">About</Link>
-          <Link href="/contact">Contact</Link>
+          <Link href="/shop" className="underline-offset-4 hover:text-gold hover:underline">Shop</Link>
+          <Link href="/how-to-order" className="underline-offset-4 hover:text-gold hover:underline">How to order</Link>
+          <Link href="/order-status" className="underline-offset-4 hover:text-gold hover:underline">Track an order</Link>
+          <Link href="/about" className="underline-offset-4 hover:text-gold hover:underline">About</Link>
+          <Link href="/contact" className="underline-offset-4 hover:text-gold hover:underline">Contact</Link>
         </nav>
       </div>
       <div className="border-t hairline">

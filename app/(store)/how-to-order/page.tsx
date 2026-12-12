@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ORDER_STEPS } from '@/components/home/steps'
+import { Reveal } from '@/components/motion'
 import { PageIntro } from '@/components/page-intro'
 
 export const metadata: Metadata = {
@@ -24,13 +25,13 @@ export default function HowToOrderPage() {
 
       <ol className="flex flex-col">
         {ORDER_STEPS.map((step, i) => (
-          <li key={step.title} className="grid gap-2 border-b hairline py-8 md:grid-cols-[8rem_1fr]">
+          <Reveal as="li" key={step.title} delay={i * 90} className="grid gap-2 border-b hairline py-8 transition-colors duration-300 hover:border-gold md:grid-cols-[8rem_1fr]">
             <span className="font-serif text-lg text-gold italic">Step {i + 1}</span>
             <div className="flex flex-col gap-2">
               <h2 className="font-serif text-3xl font-light">{step.title}</h2>
               <p className="text-pretty text-muted-foreground">{step.body}</p>
             </div>
-          </li>
+          </Reveal>
         ))}
       </ol>
 
@@ -39,11 +40,11 @@ export default function HowToOrderPage() {
         <div className="flex flex-col">
           {FAQ.map(([q, a]) => (
             <details key={q} className="group border-b hairline py-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-serif text-xl">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-serif text-xl transition-colors hover:text-gold">
                 {q}
-                <span aria-hidden="true" className="text-gold transition-transform group-open:rotate-45">+</span>
+                <span aria-hidden="true" className="text-gold transition-transform duration-300 group-open:rotate-45">+</span>
               </summary>
-              <p className="pt-3 text-pretty text-muted-foreground">{a}</p>
+              <p className="animate-fade-in pt-3 text-pretty text-muted-foreground">{a}</p>
             </details>
           ))}
         </div>
