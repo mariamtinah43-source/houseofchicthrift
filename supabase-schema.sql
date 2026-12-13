@@ -137,8 +137,36 @@ create trigger trg_orders_updated_at
   for each row execute function public.set_updated_at();
 
 -- ---------------------------------------------------------------------------
--- 2. Admin helper & Row Level Security
+-- 2. Grants, Admin helper & Row Level Security
 -- ---------------------------------------------------------------------------
+
+grant usage on schema public to anon, authenticated, service_role;
+
+revoke all on table
+  public.categories,
+  public.products,
+  public.admins,
+  public.settings,
+  public.orders,
+  public.order_items,
+  public.receipts
+from public, anon, authenticated;
+
+-- Public storefront only needs read access to categories & non-hidden products (RLS enforces status <> 'hidden')
+grant select on table public.categories, public.products to anon, authenticated;
+
+-- Server-only service_role handles admin mutations, checkout, receipts, and settings
+grant select, insert, update, delete on table
+  public.categories,
+  public.products,
+  public.admins,
+  public.settings,
+  public.orders,
+  public.order_items,
+  public.receipts
+to service_role;
+
+grant usage, select on all sequences in schema public to service_role;
 
 create or replace function public.is_admin()
 returns boolean
@@ -669,3 +697,5 @@ where not exists (select 1 from public.settings);
 
 -- Admin Studio uses password-only login via the ADMIN_PASSWORD environment variable
 -- and SUPABASE_SERVICE_ROLE_KEY on the server (no Supabase Auth user setup required).
+
+notify pgrst, 'reload schema';
