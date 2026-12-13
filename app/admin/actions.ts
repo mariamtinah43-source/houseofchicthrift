@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { requireAdmin } from '@/lib/admin-auth'
@@ -9,11 +9,12 @@ import {
   ADMIN_COOKIE_NAME,
   createAdminCookieValue,
   isAdminPasswordConfigured,
-  safeEqual,
+  verifyAdminPassword,
 } from '@/lib/admin-session'
 import { RPC, isUuid, normalizeOrder } from '@/lib/db-contract'
 import { notifyCustomerDecision } from '@/lib/email'
 import { slugify } from '@/lib/format'
+import { rateLimit } from '@/lib/rate-limit'
 import { CONDITIONS, PRODUCT_STATUSES, type OrderStatus } from '@/lib/types'
 
 export type ActionState = { error?: string; fields?: Record<string, string>; ok?: boolean } | null
@@ -34,11 +35,18 @@ export async function signIn(_: ActionState, form: FormData): Promise<ActionStat
   if (!isAdminPasswordConfigured()) {
     return fail('ADMIN_PASSWORD is not configured yet. Set it in .env or Vercel environment variables.')
   }
+  const h = await headers()
+  const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || 'unknown'
+  if (!rateLimit(`admin-login:${ip}`, 5, 15 * 60_000)) {
+    return fail('Too many sign-in attempts. Wait 15 minutes and try again.')
+  }
+
   const parsed = loginSchema.safeParse({ password: form.get('password') })
   if (!parsed.success) return fail('Enter the admin password.')
 
   const expected = process.env.ADMIN_PASSWORD!
-  if (!safeEqual(parsed.data.password, expected)) {
+  if (!(await verifyAdminPassword(parsed.data.password, expected))) {
+    await new Promise((r) => setTimeout(r, 400))
     return fail('Incorrect password.')
   }
 
@@ -80,7 +88,17 @@ const productSchema = z.object({
   category_id: z.string().max(64).optional(),
   description: z.string().trim().max(4000).optional(),
   status: z.enum(PRODUCT_STATUSES as [string, ...string[]]),
-  images: z.array(z.url().max(1000)).max(12),
+  images: z
+    .array(
+      z
+        .url()
+        .max(1000)
+        .refine((u) => {
+          const proto = new URL(u).protocol
+          return proto === 'https:' || proto === 'http:'
+        }, 'Image URL must use http or https'),
+    )
+    .max(12),
 })
 
 export async function saveProduct(_: ActionState, form: FormData): Promise<ActionState> {
@@ -127,7 +145,8 @@ export async function saveProduct(_: ActionState, form: FormData): Promise<Actio
   const { error } = await query
   if (error) {
     if (error.code === '23505') return { fields: { slug: 'That slug is already used by another piece' } }
-    return fail('Could not save this piece. Please try again.')
+    console.error('[admin/saveProduct]', error)
+    return fail(`Could not save this piece (${error.code ?? 'error'}: ${error.message}).`)
   }
   revalidatePath('/admin/products')
   revalidatePath('/shop')
@@ -316,6 +335,7 @@ export async function saveSettings(_: ActionState, form: FormData): Promise<Acti
     return { fields }
   }
   const { id, ...values } = parsed.data
+  if (!isUuid(id)) return fail('Invalid settings ID.')
   const { error } = await supabase
     .from('settings')
     .update({

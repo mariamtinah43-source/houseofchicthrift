@@ -25,7 +25,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
 
   let ordersQuery = supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(200)
   if (q) {
-    const safe = q.replace(/[%_\\,()]/g, '')
+    const safe = q.replace(/[^a-zA-Z0-9\s@+\-']/g, '').trim()
     if (safe) {
       ordersQuery = ordersQuery.or(`reference.ilike.%${safe}%,customer_name.ilike.%${safe}%,phone.ilike.%${safe}%`)
     }

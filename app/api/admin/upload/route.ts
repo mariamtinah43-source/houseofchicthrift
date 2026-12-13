@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { BUCKETS } from '@/lib/db-contract'
+import { clientIp, rateLimit } from '@/lib/rate-limit'
 import { getServiceClient, isServiceRoleConfigured } from '@/lib/supabase/service'
 
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024
@@ -19,8 +20,14 @@ function sniffImage(bytes: Uint8Array): keyof typeof IMAGE_TYPES | null {
 }
 
 export async function POST(request: Request) {
+  if (!rateLimit(`admin-upload:${clientIp(request)}`, 30, 60_000)) {
+    return NextResponse.json({ error: 'Too many uploads. Please wait a minute.' }, { status: 429 })
+  }
   if (!(await isAdminAuthenticated())) {
     return NextResponse.json({ error: 'Session expired — sign in again at /admin/login.' }, { status: 401 })
+  }
+  if (Number(request.headers.get('content-length') ?? 0) > MAX_IMAGE_BYTES + 100_000) {
+    return NextResponse.json({ error: 'Image must be 4MB or smaller.' }, { status: 413 })
   }
   if (!isServiceRoleConfigured()) {
     return NextResponse.json({ error: 'Supabase service role is not configured.' }, { status: 503 })

@@ -340,7 +340,7 @@ begin
   v_expires_at := now() + make_interval(mins => greatest(coalesce(v_settings.reservation_minutes, 60), 5));
 
   loop
-    v_reference := 'HCT-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
+    v_reference := 'HCT-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
     exit when not exists (select 1 from public.orders where reference = v_reference);
   end loop;
 
