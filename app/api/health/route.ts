@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { isAdminPasswordConfigured } from '@/lib/admin-session'
-import { isSupabaseConfigured } from '@/lib/env'
+import { SUPABASE_URL, isSupabaseConfigured } from '@/lib/env'
 import { getPublicClient } from '@/lib/supabase/public'
 import { getServiceClient, isServiceRoleConfigured } from '@/lib/supabase/service'
 
@@ -33,6 +33,7 @@ export async function GET() {
     mode: supabaseConfigured ? 'live' : 'demo',
     adminPasswordConfigured,
     supabaseConfigured,
+    supabaseHost: SUPABASE_URL ? new URL(SUPABASE_URL).hostname : null,
     serviceRoleConfigured,
     emailConfigured,
     dbConnected,
