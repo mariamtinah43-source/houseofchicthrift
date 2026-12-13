@@ -8,8 +8,22 @@ let publicClient: SupabaseClient | null = null
 export function getPublicClient(): SupabaseClient | null {
   if (!isSupabaseConfigured()) return null
   if (!publicClient) {
+    const isOpaqueKey = SUPABASE_ANON_KEY.startsWith('sb_publishable_')
     publicClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
+      ...(isOpaqueKey
+        ? {
+            global: {
+              fetch: (input, init) => {
+                const headers = new Headers(init?.headers)
+                if (headers.get('authorization') === `Bearer ${SUPABASE_ANON_KEY}`) {
+                  headers.delete('authorization')
+                }
+                return fetch(input, { ...init, headers })
+              },
+            },
+          }
+        : {}),
     })
   }
   return publicClient

@@ -10,7 +10,12 @@ import { Notice } from '@/components/page-intro'
 import { slugify } from '@/lib/format'
 import { CONDITIONS, PRODUCT_STATUSES, type Category, type Product } from '@/lib/types'
 
-const IMAGE_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
+const IMAGE_TYPES: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+}
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024
 
 export function ProductForm({ product, categories }: { product?: Product; categories: Category[] }) {
@@ -30,13 +35,15 @@ export function ProductForm({ product, categories }: { product?: Product; catego
     try {
       const uploaded: string[] = []
       for (const file of Array.from(files).slice(0, 12 - images.length)) {
-        if (!IMAGE_TYPES[file.type]) throw new Error(`${file.name}: use JPG, PNG or WEBP`)
+        const extFromName = /\.(jpe?g|png|webp)$/i.test(file.name)
+        if (file.type && !IMAGE_TYPES[file.type]) throw new Error(`${file.name}: use JPG, PNG or WEBP`)
+        if (!file.type && !extFromName) throw new Error(`${file.name}: use JPG, PNG or WEBP`)
         if (file.size > MAX_IMAGE_BYTES) throw new Error(`${file.name}: must be 4MB or smaller`)
         const body = new FormData()
         body.set('file', file)
         const res = await fetch('/api/admin/upload', { method: 'POST', body })
         const data = await res.json().catch(() => ({}))
-        if (!res.ok || !data.url) throw new Error(data.error ?? `${file.name}: upload failed`)
+        if (!res.ok || !data.url) throw new Error(data.error ?? `${file.name}: upload failed (HTTP ${res.status})`)
         uploaded.push(data.url)
       }
       setImages((prev) => [...prev, ...uploaded])

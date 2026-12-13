@@ -13,13 +13,26 @@ export function getServiceClient(): SupabaseClient {
     throw new Error('Supabase service role is not configured')
   }
   if (!serviceClient) {
-    serviceClient = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!.trim(),
-      process.env.SUPABASE_SERVICE_ROLE_KEY!.trim(),
-      {
-        auth: { persistSession: false, autoRefreshToken: false },
-      },
-    )
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL!.trim()
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY!.trim()
+    const isOpaqueSecret = key.startsWith('sb_secret_')
+
+    serviceClient = createClient(url, key, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      ...(isOpaqueSecret
+        ? {
+            global: {
+              fetch: (input, init) => {
+                const headers = new Headers(init?.headers)
+                if (headers.get('authorization') === `Bearer ${key}`) {
+                  headers.delete('authorization')
+                }
+                return fetch(input, { ...init, headers })
+              },
+            },
+          }
+        : {}),
+    })
   }
   return serviceClient
 }

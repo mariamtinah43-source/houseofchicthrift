@@ -20,7 +20,7 @@ function sniffImage(bytes: Uint8Array): keyof typeof IMAGE_TYPES | null {
 
 export async function POST(request: Request) {
   if (!(await isAdminAuthenticated())) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return NextResponse.json({ error: 'Session expired — sign in again at /admin/login.' }, { status: 401 })
   }
   if (!isServiceRoleConfigured()) {
     return NextResponse.json({ error: 'Supabase service role is not configured.' }, { status: 503 })
@@ -37,18 +37,38 @@ export async function POST(request: Request) {
 
   const bytes = new Uint8Array(await file.arrayBuffer())
   const type = sniffImage(bytes)
-  if (!type || type !== file.type) {
+  const declared = file.type === 'image/jpg' ? 'image/jpeg' : file.type
+  if (!type || (declared && declared !== type)) {
     return NextResponse.json({ error: `${file.name}: use JPG, PNG or WEBP` }, { status: 400 })
   }
 
   const supabase = getServiceClient()
   const path = `${crypto.randomUUID()}.${IMAGE_TYPES[type]}`
-  const { error } = await supabase.storage.from(BUCKETS.productImages).upload(path, bytes, {
+  const body = Buffer.from(bytes)
+
+  let { error } = await supabase.storage.from(BUCKETS.productImages).upload(path, body, {
     contentType: type,
     upsert: false,
   })
+
+  if (error && /not found/i.test(error.message)) {
+    const { error: bucketError } = await supabase.storage.createBucket(BUCKETS.productImages, {
+      public: true,
+      fileSizeLimit: MAX_IMAGE_BYTES,
+      allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+    })
+    if (!bucketError) {
+      const retry = await supabase.storage.from(BUCKETS.productImages).upload(path, body, {
+        contentType: type,
+        upsert: false,
+      })
+      error = retry.error
+    }
+  }
+
   if (error) {
-    return NextResponse.json({ error: `${file.name}: upload failed` }, { status: 500 })
+    console.error('[admin/upload]', error)
+    return NextResponse.json({ error: `${file.name}: upload failed (${error.message})` }, { status: 500 })
   }
 
   const { data } = supabase.storage.from(BUCKETS.productImages).getPublicUrl(path)

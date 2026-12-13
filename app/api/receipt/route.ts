@@ -47,7 +47,8 @@ export async function POST(request: Request) {
   if (file.size > MAX_RECEIPT_BYTES) return NextResponse.json({ fields: { file: 'The file must be 4MB or smaller' } }, { status: 413 })
   const bytes = new Uint8Array(await file.arrayBuffer())
   const type = sniffType(bytes)
-  if (!type || type !== file.type) {
+  const declared = file.type === 'image/jpg' ? 'image/jpeg' : file.type
+  if (!type || (declared && declared !== type)) {
     return NextResponse.json({ fields: { file: 'Use a JPG, PNG, WEBP or PDF file' } }, { status: 400 })
   }
 
@@ -60,10 +61,22 @@ export async function POST(request: Request) {
 
     const supabase = getServiceClient()
     const path = `${order.id}/${crypto.randomUUID()}.${RECEIPT_TYPES[type]}`
-    const { error: uploadError } = await supabase.storage.from(BUCKETS.receipts).upload(path, bytes, { contentType: type, upsert: false })
+    const body = Buffer.from(bytes)
+    let { error: uploadError } = await supabase.storage.from(BUCKETS.receipts).upload(path, body, { contentType: type, upsert: false })
+    if (uploadError && /not found/i.test(uploadError.message)) {
+      const { error: bucketError } = await supabase.storage.createBucket(BUCKETS.receipts, {
+        public: false,
+        fileSizeLimit: MAX_RECEIPT_BYTES,
+        allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
+      })
+      if (!bucketError) {
+        const retry = await supabase.storage.from(BUCKETS.receipts).upload(path, body, { contentType: type, upsert: false })
+        uploadError = retry.error
+      }
+    }
     if (uploadError) {
-      console.error('[receipt] upload failed')
-      return NextResponse.json({ error: 'Upload failed. Please try again.' }, { status: 500 })
+      console.error('[receipt] upload failed', uploadError)
+      return NextResponse.json({ error: `Upload failed (${uploadError.message}). Please try again.` }, { status: 500 })
     }
 
     const { error: rpcError } = await supabase.rpc(
